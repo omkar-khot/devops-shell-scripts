@@ -1,0 +1,35 @@
+# =============================================================================
+# FILE        : .editorconfig
+# PURPOSE     : Make every editor produce the same whitespace, so diffs show
+#               real changes and not formatting noise.
+# USAGE       : Read automatically by editors with EditorConfig support.
+#               shfmt (the shell formatter) also reads indent settings from here.
+# PREREQUISITES: An editor with EditorConfig support (built in or plugin).
+# INPUTS      : The file being edited.
+# OUTPUTS     : None.
+# EXAMPLE OUTPUT:
+#   Not applicable: this file configures editors and prints nothing.
+# VERSION     : v0.1.0   (see CHANGELOG.md)
+# DEPTH LEVEL : L1 works
+# NOTES       : LF line endings everywhere because the targets are Linux and CI.
+#               The Makefile section is required: make rejects space-indented
+#               recipe lines.
+# =============================================================================
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.sh]
+indent_size = 2
+# shfmt setting: indent the branches of a case statement one level.
+switch_case_indent = true
+
+[Makefile]
+indent_style = tab

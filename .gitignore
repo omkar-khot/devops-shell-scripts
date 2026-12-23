@@ -1,0 +1,69 @@
+# =============================================================================
+# FILE        : .gitignore
+# PURPOSE     : Keep secrets, state files and local clutter out of git.
+# USAGE       : Read automatically by git. Check why a path is ignored with:
+#                 git check-ignore -v <path>
+# PREREQUISITES: git
+# INPUTS      : Paths in the working tree.
+# OUTPUTS     : None. Ignored paths are skipped by `git add .` and `git status`.
+# EXAMPLE OUTPUT:
+#   $ git check-ignore -v .env prod.tfstate id_rsa README.md
+#   .gitignore:26:.env	.env
+#   .gitignore:44:*.tfstate	prod.tfstate
+#   .gitignore:34:id_rsa*	id_rsa
+#   (README.md is not listed because no rule matches it.)
+# VERSION     : v0.1.0   (see CHANGELOG.md)
+# DEPTH LEVEL : L2 production-grade
+# NOTES       : This file is a safety net, NOT a security control. It only
+#               affects files git is not yet tracking. A file that was ever
+#               committed stays in history, and `git add -f` bypasses every
+#               rule here. Real protection comes from the secret scan in
+#               .pre-commit-config.yaml and from not creating secrets in the
+#               working tree at all. See docs/GITIGNORE-GUIDE.md.
+# =============================================================================
+
+# Secrets and credentials: never commit
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+.vault_pass
+.vault_pass.*
+id_rsa*
+*.kubeconfig
+kubeconfig
+credentials
+secrets.*
+
+# Terraform / OpenTofu
+# Note: .terraform.lock.hcl is deliberately NOT ignored. Commit it so
+# provider versions are reproducible.
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+
+# Ansible
+*.retry
+.ansible/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Logs, temp, editors, OS
+*.log
+*.tmp
+*.swp
+.idea/
+.vscode/
+.DS_Store
