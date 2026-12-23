@@ -1,0 +1,65 @@
+# =============================================================================
+# FILE        : boot-persistence/demo-app.service
+# PURPOSE     : Run demo-app as a service that starts at boot, restarts if it
+#               crashes, and logs to the journal.
+# USAGE       : sudo install -m 0644 boot-persistence/demo-app.service /etc/systemd/system/
+#               sudo systemctl daemon-reload
+#               sudo systemctl enable --now demo-app.service
+#               (scripts/install.sh does all of this, as a dry run by default)
+# PREREQUISITES: systemd (target: 259 on Ubuntu 26.04), a system user named
+#               demo-app, and demo-app.sh installed at /usr/local/bin/.
+# INPUTS      : None beyond the ExecStart arguments below.
+# OUTPUTS     : /var/log/demo-app/demo-app.log (file), journald (stderr).
+# EXAMPLE OUTPUT:
+#   Real run on a booted Ubuntu 26.04 test system (systemd-nspawn, 2026-12-23):
+#     $ systemctl is-active demo-app      (after a fresh boot)
+#     active
+#     $ kill -9 <main pid>; sleep 7; systemctl is-active demo-app
+#     active                              (restarted by Restart=on-failure)
+#     $ systemd-analyze security demo-app.service | tail -1
+#     → Overall exposure level for demo-app.service: 9.2 UNSAFE :-{
+#   9.2 UNSAFE is the v1 BASELINE on systemd 259 (9.0 on systemd 255). It is
+#   expected because v1 sets no sandboxing options. v2 adds them.
+# VERSION     : v0.1.0   (see CHANGELOG.md)
+# DEPTH LEVEL : L2 production-grade basics; hardening options are added in v2
+# NOTES       : - enable vs start: `enable` makes it start at boot (a symlink in
+#                 multi-user.target.wants); `start` runs it now. `enable --now`
+#                 does both.
+#               - After=network-online.target only ORDERS startup. It does not
+#                 pull the target in; Wants= does that. This demo does not need
+#                 the network, so the lines are here to teach the pattern. Drop
+#                 them for a real service with no network dependency, because
+#                 waiting for network-online can slow boot.
+#               - LogsDirectory= makes systemd create /var/log/demo-app owned by
+#                 the service user, so no installer step has to.
+#               - ExecReload sends SIGHUP, so `systemctl reload demo-app` means
+#                 "reopen your log file". logrotate uses it.
+# =============================================================================
+
+[Unit]
+Description=Demo App (educational example)
+Documentation=https://example.com/docs/demo-app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=demo-app
+Group=demo-app
+LogsDirectory=demo-app
+LogsDirectoryMode=0750
+# Without this the app creates its log as 0644 (readable by everyone who can
+# reach the directory) until the first rotation. 0027 gives 0640.
+UMask=0027
+ExecStart=/usr/local/bin/demo-app.sh --log-dir /var/log/demo-app --interval 5
+ExecReload=/usr/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+# The app stops in well under a second. The default 90 s only delays noticing
+# a hung process.
+TimeoutStopSec=15
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

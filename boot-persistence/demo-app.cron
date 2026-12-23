@@ -1,0 +1,29 @@
+# =============================================================================
+# FILE        : boot-persistence/demo-app.cron
+# PURPOSE     : The @reboot cron way to start demo-app at boot. It is here for
+#               COMPARISON with the systemd service. Do not enable both.
+# USAGE       : sudo mkdir -p /var/log/demo-app && sudo chown demo-app:demo-app /var/log/demo-app
+#               sudo install -m 0644 boot-persistence/demo-app.cron /etc/cron.d/demo-app
+#               (scripts/install.sh does NOT install this file on purpose)
+# PREREQUISITES: cron running, a system user named demo-app, demo-app.sh at
+#               /usr/local/bin/, and the log directory created by hand (there
+#               is no LogsDirectory= equivalent in cron).
+# INPUTS      : None.
+# OUTPUTS     : /var/log/demo-app/demo-app.log and cron-stderr.log.
+# EXAMPLE OUTPUT:
+#   Real run on a booted Ubuntu 26.04 test system (systemd-nspawn, 2026-12-23):
+#     After a boot, `ps` showed the app running as user demo-app, started by cron.
+#     After `pkill -9 -u demo-app` it was still dead 8 seconds later: cron does
+#     not restart it. The systemd service came back by itself in the same test.
+# VERSION     : v0.1.0   (see CHANGELOG.md)
+# DEPTH LEVEL : L1 works
+# NOTES       : What this does NOT give you compared to systemd: no restart if
+#               the app crashes, no ordering after the network, no journal
+#               integration, no `status` command, a minimal environment, and no
+#               dependency handling. That gap is the point of the comparison.
+# =============================================================================
+
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+@reboot demo-app /usr/local/bin/demo-app.sh --log-dir /var/log/demo-app --interval 5 2>>/var/log/demo-app/cron-stderr.log

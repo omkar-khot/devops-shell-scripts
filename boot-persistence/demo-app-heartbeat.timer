@@ -1,0 +1,43 @@
+# =============================================================================
+# FILE        : boot-persistence/demo-app-heartbeat.timer
+# PURPOSE     : Run demo-app-heartbeat.service every 15 minutes, and catch up
+#               if the machine was off when a run was due.
+# USAGE       : sudo install -m 0644 boot-persistence/demo-app-heartbeat.timer /etc/systemd/system/
+#               sudo systemctl daemon-reload
+#               sudo systemctl enable --now demo-app-heartbeat.timer
+#               systemctl list-timers demo-app-heartbeat.timer
+# PREREQUISITES: systemd and demo-app-heartbeat.service.
+# INPUTS      : None.
+# OUTPUTS     : Triggers the service on schedule.
+# EXAMPLE OUTPUT:
+#   Real runs in the authoring workspace (systemd 255.4, not the 259 target):
+#     $ systemd-analyze verify demo-app-heartbeat.timer
+#     (no output, exit 0)
+#     $ systemd-analyze calendar '*:0/15'
+#       Original form: *:0/15
+#     Normalized form: *-*-* *:00/15:00
+#         Next elapse: Wed 2026-11-11 12:15:00 UTC
+#   Docker lab, Ubuntu 26.04 (2026-12-23): a scheduled run fired by itself at
+#   17:15:27 UTC, 27 seconds after the quarter hour (RandomizedDelaySec=30), and
+#   the timer was active again after a restart. Catching up a missed run was NOT
+#   tested.
+# VERSION     : v0.1.0   (see CHANGELOG.md)
+# DEPTH LEVEL : L2
+# NOTES       : - Persistent=true stores the last run time on disk. If the
+#                 machine was powered off at 10:15, the job runs soon after
+#                 boot. Classic cron silently skips missed runs.
+#               - RandomizedDelaySec spreads start times so many machines do not
+#                 all hit a shared resource in the same second.
+#               - Enable the .timer, not the .service.
+# =============================================================================
+
+[Unit]
+Description=Run the demo app heartbeat every 15 minutes (educational example)
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+RandomizedDelaySec=30
+
+[Install]
+WantedBy=timers.target

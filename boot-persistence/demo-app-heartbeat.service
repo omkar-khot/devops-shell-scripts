@@ -1,0 +1,36 @@
+# =============================================================================
+# FILE        : boot-persistence/demo-app-heartbeat.service
+# PURPOSE     : A one-shot job that writes a single heartbeat line to the demo
+#               app's log. It is the work unit that demo-app-heartbeat.timer
+#               runs on a schedule.
+# USAGE       : Normally started by the timer. To run it once by hand:
+#                 sudo systemctl start demo-app-heartbeat.service
+# PREREQUISITES: Same as demo-app.service.
+# INPUTS      : None.
+# OUTPUTS     : One line appended to /var/log/demo-app/demo-app.log.
+# EXAMPLE OUTPUT:
+#   Real run on a booted Ubuntu 26.04 test system (systemd-nspawn, 2026-12-23):
+#     $ systemctl start demo-app-heartbeat.service
+#     $ systemctl show -p Result,ExecMainStatus demo-app-heartbeat.service
+#     Result=success
+#     ExecMainStatus=0
+# VERSION     : v0.1.0   (see CHANGELOG.md)
+# DEPTH LEVEL : L2
+# NOTES       : - There is no [Install] section on purpose. The TIMER is what
+#                 gets enabled; this unit is only triggered by it.
+#               - Type=oneshot: systemd waits for the command to finish and
+#                 records success or failure, which `systemctl status` shows.
+# =============================================================================
+
+[Unit]
+Description=Demo App scheduled heartbeat (educational example)
+Documentation=https://example.com/docs/demo-app
+
+[Service]
+Type=oneshot
+User=demo-app
+Group=demo-app
+LogsDirectory=demo-app
+LogsDirectoryMode=0750
+UMask=0027
+ExecStart=/usr/local/bin/demo-app.sh --log-dir /var/log/demo-app --count 1 --message "scheduled heartbeat"
