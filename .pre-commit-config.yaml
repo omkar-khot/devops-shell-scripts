@@ -1,0 +1,80 @@
+# =============================================================================
+# FILE        : .pre-commit-config.yaml
+# PURPOSE     : Run formatting, lint and secret checks on every commit, so
+#               mistakes are caught on the developer's machine, not in review.
+# USAGE       : pre-commit install          (once per clone)
+#               pre-commit run --all-files  (check everything now)
+# PREREQUISITES: pre-commit 4.7.0 or newer; shellcheck, shfmt, yamllint and
+#               gitleaks on PATH (see README, "Install").
+# INPUTS      : Files staged for commit (or all files with --all-files).
+# OUTPUTS     : Exit code 0 if all hooks pass. A failing hook blocks the commit.
+# EXAMPLE OUTPUT:
+#   Real run in the authoring workspace, on a repo that contains .sh files:
+#     $ pre-commit run --all-files
+#     check yaml...............................................................Passed
+#     fix end of files.........................................................Passed
+#     trim trailing whitespace.................................................Passed
+#     detect private key.......................................................Passed
+#     Detect hardcoded secrets.................................................Passed
+#     shellcheck...............................................................Passed
+#     shfmt (diff only)........................................................Passed
+#     yamllint.................................................................Passed
+# VERSION     : v0.1.0   (see CHANGELOG.md)
+# DEPTH LEVEL : L2 production-grade
+# NOTES       : Two hook styles are used on purpose.
+#               - Remote hooks (pinned `rev`) for pre-commit-hooks and gitleaks.
+#                 Their tags were verified to exist.
+#               - gitleaks uses the `gitleaks-system` hook, which runs the
+#                 installed binary. The default `gitleaks` hook builds from
+#                 source and downloads Go first, for a tool we need on PATH
+#                 anyway. Trade-off: `rev` no longer pins the scanner version.
+#               - Local hooks (`language: system`) for shellcheck, shfmt and
+#                 yamllint, because their pre-commit mirror tags could not be
+#                 verified. Trade-off: pre-commit does not manage those tool
+#                 versions, so they can drift between machines. v2 moves them to
+#                 pinned remote hooks once the tags are confirmed.
+#               - Shell hooks match `types: [shell]`. pre-commit tags *.sh files
+#                 as "shell", not "sh" or "bash", so the first version
+#                 (`types_or: [sh, bash]`) skipped every script and still
+#                 reported success. "(no files to check)" deserves a look.
+# =============================================================================
+
+minimum_pre_commit_version: "4.7.0"
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      # Overlaps with gitleaks on purpose: two independent detectors.
+      - id: detect-private-key
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks-system
+        # It scans what is staged by itself. Without this, pre-commit adds the
+        # file names and gitleaks stops with "accepts at most 1 arg(s)".
+        pass_filenames: false
+
+  - repo: local
+    hooks:
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck
+        language: system
+        types: [shell]
+      - id: shfmt
+        name: shfmt (diff only)
+        # -d prints a diff and fails if formatting differs; it never rewrites.
+        # Indentation comes from .editorconfig.
+        entry: shfmt -d
+        language: system
+        types: [shell]
+      - id: yamllint
+        name: yamllint
+        entry: yamllint
+        language: system
+        types: [yaml]

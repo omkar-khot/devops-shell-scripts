@@ -1,0 +1,30 @@
+# =============================================================================
+# FILE        : .yamllint.yaml
+# PURPOSE     : Tell yamllint which style rules this repository enforces.
+# USAGE       : Read automatically by `yamllint` (run through pre-commit).
+# PREREQUISITES: yamllint (see README, "Install").
+# INPUTS      : YAML files passed to yamllint.
+# OUTPUTS     : Warnings and errors; any error fails the hook.
+# EXAMPLE OUTPUT:
+#   NOT RUN IN AUTHORING ENVIRONMENT: yamllint cannot be installed there
+#   (no network from the shell). Run `yamllint .` locally.
+# VERSION     : v0.1.0   (see CHANGELOG.md)
+# DEPTH LEVEL : L1 works
+# NOTES       : Starts from yamllint's default rules and relaxes only what
+#               would fire on normal files here.
+#               - document-start off: files start with a header comment, not "---".
+#               - truthy check-keys off: GitHub Actions uses `on:` as a key,
+#                 which yamllint would otherwise flag.
+#               - line-length 120 as a warning: the default of 80 is an error
+#                 and is too tight for URLs and long comments.
+# =============================================================================
+
+extends: default
+
+rules:
+  document-start: disable
+  truthy:
+    check-keys: false
+  line-length:
+    max: 120
+    level: warning
